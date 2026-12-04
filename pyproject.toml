@@ -1,0 +1,44 @@
+[project]
+name = "faultline"
+version = "0.1.0"
+description = "Fault injection for LLM agent tool calls: a deterministic chaos layer, a transparent MCP proxy, and a benchmark that measures which failures an agent survives, which it reports, and which it silently gets wrong."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Priti Chaudhari" }]
+dependencies = [
+    "pydantic>=2.5",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10", "types-PyYAML"]
+
+[project.scripts]
+faultline = "faultline.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["faultline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# Pinned on purpose: an unpinned rule set changes with every ruff release and breaks CI.
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["faultline"]
+plugins = ["pydantic.mypy"]

@@ -271,6 +271,11 @@ official SDK client to confirm the two interoperate.
   population statistics. Percentages are over 75 fault episodes per stack.
 - **One trial per cell at temperature 0** for model runs. That removes sampling
   noise but does not measure it.
+- **A model cannot wait.** The virtual clock moves only when a guard sleeps on it,
+  and the agent has no sleep tool, so a model facing a 30 second rate limit can
+  only call again or give up. That matches most agent loops today, and it means the
+  `rate_limited` row for a model on the naive stack measures whether it stops, not
+  whether it could have waited.
 - **Schema drift is detected, not repaired.** A repair step (ask the model to map
   the new shape, under a validation check) is the obvious next experiment, and it
   is exactly the kind of thing a model is good at.

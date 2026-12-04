@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]" "mcp>=1.2"
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Type check (strict)
+        run: mypy
+      - name: Tests
+        run: pytest -q
+
+  benchmark:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Scripted matrix (no model, deterministic)
+        run: faultline bench --out scripted.json --no-trace
+      - name: Committed results are reproducible
+        run: |
+          python - <<'EOF'
+          import json
+          strip = lambda doc: [{k: v for k, v in e.items() if k != "trace"} for e in doc["episodes"]]
+          fresh = strip(json.load(open("scripted.json")))
+          committed = strip(json.load(open("results/scripted.json")))
+          assert fresh == committed, "results/scripted.json is out of date: run `make results`"
+          EOF
+      - name: Release gate - the guarded stack has no silent failures and no duplicate writes
+        run: faultline gate scripted.json --strategy guarded
+      - name: Report renders
+        run: faultline report scripted.json --out report.md --chart outcomes.svg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark
+          path: |
+            scripted.json
+            report.md
+            outcomes.svg

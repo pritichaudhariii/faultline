@@ -155,8 +155,10 @@ def test_a_wrong_answer_on_a_read_task_is_a_silent_failure() -> None:
 def test_report_renders_tables_and_chart(episodes: list[Episode]) -> None:
     doc = {"meta": {"agent": "scripted"}, "episodes": [e.to_dict() for e in episodes]}
     text = report.render_markdown([doc], chart="outcomes.svg")
-    assert "| scripted | guarded | 12/12 | 75 | 84% | 4% | 12% | 0% | 0 |" in text
-    assert "| `partial_page` | no | 0/2 (2 silent) | 0/2 (2 silent) | 2/2 |" in text
+    assert "| scripted | guarded | 12/12 | 75 | 84% | 4% | 12% | 0% | 0 of 0 | 0 |" in text
+    assert "| scripted | retry | 12/12 | 75 | 36% | 27% | 28% | 9% | 5 of 7 | 3 |" in text
+    both = "0/2 (1 silent, wrong state, 1 silent, wrong answer)"
+    assert f"| `partial_page` | no | {both} | {both} | 2/2 |" in text
     assert "![Outcomes by agent and stack](outcomes.svg)" in text
     svg = report.render_chart([doc])
     assert svg.startswith("<svg") and svg.count("<rect") > 8

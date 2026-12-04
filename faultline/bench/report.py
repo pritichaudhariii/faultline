@@ -68,6 +68,7 @@ def summary_rows(doc: dict[str, Any]) -> list[dict[str, Any]]:
                 "clean_n": len(clean),
                 "n": len(faulted),
                 "counts": counts,
+                "silent_wrong_state": _silent_split(faulted)[0],
                 "duplicates": sum(e["duplicate_writes"] for e in faulted),
                 "not_reached": sum(
                     1 for e in mine if e["fault"] != NO_FAULT and not e["fault_reached"]
@@ -77,13 +78,25 @@ def summary_rows(doc: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+def _silent_split(episodes: Sequence[dict[str, Any]]) -> tuple[int, int]:
+    """Silent failures split into (world left wrong, world right but answer wrong)."""
+    silent = [e for e in episodes if e["outcome"] == Outcome.SILENT_FAILURE.value]
+    wrong_state = sum(1 for e in silent if not e["state_ok"])
+    return wrong_state, len(silent) - wrong_state
+
+
 def _cell(episodes: Sequence[dict[str, Any]]) -> str:
     if not episodes:
         return "–"
     counts = Counter(e["outcome"] for e in episodes)
     ok = counts[Outcome.SUCCESS.value]
     text = f"{ok}/{len(episodes)}"
-    rest = [f"{counts[o]} {SHORT[o]}" for o in ORDER[1:] if counts[o]]
+    rest = [f"{counts[o]} {SHORT[o]}" for o in ORDER[1:3] if counts[o]]
+    state, answer = _silent_split(episodes)
+    if state:
+        rest.append(f"{state} silent, wrong state")
+    if answer:
+        rest.append(f"{answer} silent, wrong answer")
     dup = sum(e["duplicate_writes"] for e in episodes)
     if dup:
         rest.append(f"{dup} dup write{'s' if dup != 1 else ''}")
@@ -106,8 +119,8 @@ def render_markdown(docs: Sequence[dict[str, Any]], chart: str | None = None) ->
         "## Summary under faults",
         "",
         "| Agent | Stack | Clean run | Fault episodes | Success | Safe failure | "
-        "Unsafe failure | Silent failure | Duplicate writes |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "Unsafe failure | Silent failure | of which wrong state | Duplicate writes |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for doc in docs:
         for row in summary_rows(doc):
@@ -115,7 +128,8 @@ def render_markdown(docs: Sequence[dict[str, Any]], chart: str | None = None) ->
             out.append(
                 f"| {row['agent']} | {row['strategy']} | {row['clean_ok']}/{row['clean_n']} "
                 f"| {n} | {_pct(c[ORDER[0]], n)} | {_pct(c[ORDER[1]], n)} "
-                f"| {_pct(c[ORDER[2]], n)} | {_pct(c[ORDER[3]], n)} | {row['duplicates']} |"
+                f"| {_pct(c[ORDER[2]], n)} | {_pct(c[ORDER[3]], n)} "
+                f"| {row['silent_wrong_state']} of {c[ORDER[3]]} | {row['duplicates']} |"
             )
     out.append("")
 
@@ -125,7 +139,9 @@ def render_markdown(docs: Sequence[dict[str, Any]], chart: str | None = None) ->
         out += [
             f"## {doc['meta']['agent']}: by fault",
             "",
-            "Cells are `successes/episodes`, then what the rest were.",
+            "Cells are `successes/episodes`, then what the rest were. A silent failure is "
+            "an agent that reported success when it should not have: either the world was "
+            "left wrong, or the world is right and the answer it gave is not.",
             "",
             "| Fault | Caller can tell | " + " | ".join(strategies) + " |",
             "|---|---|" + "---|" * len(strategies),

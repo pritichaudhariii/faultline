@@ -48,6 +48,11 @@ fault is aimed at the call where it matters, which gives 75 fault episodes per
 stack. Full tables: [docs/RESULTS.md](docs/RESULTS.md).
 
 <!-- RESULTS:BEGIN -->
+| Agent | Stack | Clean run | Fault episodes | Success | Safe failure | Unsafe failure | Silent failure | of which wrong state | Duplicate writes |
+|---|---|---|---|---|---|---|---|---|---|
+| scripted | naive | 12/12 | 75 | 3% | 59% | 33% | 5% | 2 of 4 | 0 |
+| scripted | retry | 12/12 | 75 | 36% | 27% | 28% | 9% | 5 of 7 | 3 |
+| scripted | guarded | 12/12 | 75 | 84% | 4% | 12% | 0% | 0 of 0 | 0 |
 <!-- RESULTS:END -->
 
 Outcomes are defined by comparing the agent's claim with the world:
@@ -60,6 +65,26 @@ Outcomes are defined by comparing the agent's claim with the world:
 ### What the numbers say
 
 <!-- FINDINGS:BEGIN -->
+The scripted agent makes no reasoning mistakes, so these rows isolate what the
+transport stack does.
+
+1. **Blind retry is a trade, not a fix.** It lifts success from 3% to 36% and
+   raises silent failures from 5% to 9%. Every duplicate write in the matrix (3)
+   comes from one place: a retry after a response that was lost *after* the write
+   committed.
+2. **Ignoring retry-after makes retry useless against rate limits.** Blind backoff
+   clears 0 of 12 rate-limited episodes; the same loop honouring the header clears
+   12 of 12, waiting exactly the 30 seconds asked.
+3. **Silent faults pass straight through retry.** For `stale_read` and
+   `partial_page` the naive and retry columns are identical. Nothing raised, so
+   nothing retried.
+4. **The guarded stack removes every silent failure and every duplicate write**,
+   and recovers fully from seven of the eight faults.
+5. **Schema drift is where it stops.** Validation detects the renamed field and
+   fails closed, which is correct and still leaves 9 of 12 episodes as unsafe
+   failures: the write was applied and a scripted client cannot read the proof.
+   Strictness also costs the 2 episodes that happened not to touch the renamed
+   field. Detection is not repair.
 <!-- FINDINGS:END -->
 
 ## The faults

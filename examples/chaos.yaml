@@ -1,0 +1,37 @@
+# An example policy for `faultline proxy`.
+#
+# Rules are tried in order and the first one that fires wins. A rule's window is
+# counted over the calls that match its tool pattern: `after` calls pass, then
+# `times` calls are affected (`times: null` means every call from then on).
+
+seed: 7
+
+rules:
+  # The second refund commits, and the response is lost on the way back.
+  - fault: timeout_after_commit
+    tool: issue_refund
+    after: 1
+    times: 1
+    params:
+      timeout_s: 2
+
+  # The first listing of any kind looks like it has a single page.
+  - fault: partial_page
+    tool: "list_*"
+    times: 1
+
+  # One in five reads is slow enough to time out.
+  - fault: timeout
+    tool: "get_*"
+    times: null
+    probability: 0.2
+    params:
+      timeout_s: 1
+
+  # A deploy renamed a field, for good.
+  - fault: schema_drift
+    tool: get_inventory
+    times: null
+    params:
+      rename:
+        available: quantity_available

@@ -165,6 +165,8 @@ def _bench(args: argparse.Namespace) -> int:
                 flush=True,
             )
 
+    from faultline.agents.providers import ProviderError
+
     try:
         run_matrix(
             agent,
@@ -174,6 +176,14 @@ def _bench(args: argparse.Namespace) -> int:
             skip=lambda key: key in done,
             on_episode=on_episode,
         )
+    except ProviderError as exc:
+        save()
+        print(f"model endpoint gave out: {exc}", file=sys.stderr)
+        print(
+            f"{len(episodes)} episodes saved in {args.out}; run the same command to resume",
+            file=sys.stderr,
+        )
+        return 3
     finally:
         save()
     print(f"{len(episodes)} episodes in {args.out}")

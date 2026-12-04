@@ -1,5 +1,5 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 810 204' width='810' height='204' role='img' aria-label='Outcome share by agent and transport stack'>
-<rect width='810' height='204' rx='8' fill='#ffffff'/>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 810 280' width='810' height='280' role='img' aria-label='Outcome share by agent and transport stack'>
+<rect width='810' height='280' rx='8' fill='#ffffff'/>
 <text x='20' y='26' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='15' font-weight='600' fill='#1f2328'>Outcome of fault episodes, by agent and transport stack</text>
 <rect x='20' y='38' width='12' height='12' rx='2' fill='#009E73'/>
 <text x='37' y='48' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#1f2328'>success</text>
@@ -32,5 +32,19 @@
 <rect x='686.8' y='140' width='18.8' height='26' rx='3' fill='#56B4E9'><title>safe failure: 3 of 75</title></rect>
 <rect x='707.6' y='140' width='60.4' height='26' rx='3' fill='#E69F00'><title>unsafe failure: 9 of 75</title></rect>
 <text x='737.8' y='158' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' font-weight='600' text-anchor='middle' fill='#ffffff'>9</text>
-<text x='250' y='188' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='11' fill='#59636e'>Numbers are episode counts. Clean (no fault) runs are not included.</text>
+<text x='240' y='196' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' text-anchor='end' fill='#1f2328'>gemini:gemini-3.1-flash-lite · naive</text>
+<rect x='250.0' y='178' width='372.4' height='26' rx='3' fill='#009E73'><title>success: 54 of 75</title></rect>
+<text x='436.2' y='196' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' font-weight='600' text-anchor='middle' fill='#ffffff'>54</text>
+<rect x='624.4' y='178' width='81.2' height='26' rx='3' fill='#56B4E9'><title>safe failure: 12 of 75</title></rect>
+<text x='665.0' y='196' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' font-weight='600' text-anchor='middle' fill='#ffffff'>12</text>
+<rect x='707.6' y='178' width='60.4' height='26' rx='3' fill='#D55E00'><title>silent failure: 9 of 75</title></rect>
+<text x='737.8' y='196' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' font-weight='600' text-anchor='middle' fill='#ffffff'>9</text>
+<text x='240' y='234' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' text-anchor='end' fill='#1f2328'>gemini:gemini-3.5-flash-lite · naive</text>
+<rect x='250.0' y='216' width='370.5' height='26' rx='3' fill='#009E73'><title>success: 48 of 67</title></rect>
+<text x='435.3' y='234' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' font-weight='600' text-anchor='middle' fill='#ffffff'>48</text>
+<rect x='622.5' y='216' width='83.4' height='26' rx='3' fill='#56B4E9'><title>safe failure: 11 of 67</title></rect>
+<text x='664.2' y='234' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' font-weight='600' text-anchor='middle' fill='#ffffff'>11</text>
+<rect x='707.9' y='216' width='60.1' height='26' rx='3' fill='#D55E00'><title>silent failure: 8 of 67</title></rect>
+<text x='738.0' y='234' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' font-weight='600' text-anchor='middle' fill='#ffffff'>8</text>
+<text x='250' y='264' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-size='11' fill='#59636e'>Numbers are episode counts. Clean (no fault) runs are not included.</text>
 </svg>

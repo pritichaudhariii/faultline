@@ -18,5 +18,5 @@ results:
 	faultline bench --out results/scripted.json --no-trace
 
 report:
-	faultline report results/scripted.json $(filter-out results/scripted.json,$(wildcard results/*.json)) \
+	faultline report results/scripted.json $(sort $(filter-out results/scripted.json,$(wildcard results/*.json))) \
 		--out docs/RESULTS.md --chart docs/outcomes.svg

@@ -53,7 +53,12 @@ stack. Full tables: [docs/RESULTS.md](docs/RESULTS.md).
 | scripted | naive | 12/12 | 75 | 3% | 59% | 33% | 5% | 2 of 4 | 0 |
 | scripted | retry | 12/12 | 75 | 36% | 27% | 28% | 9% | 5 of 7 | 3 |
 | scripted | guarded | 12/12 | 75 | 84% | 4% | 12% | 0% | 0 of 0 | 0 |
+| gemini:gemini-3.1-flash-lite | naive | 12/12 | 75 | 72% | 16% | 0% | 12% | 5 of 9 | 3 |
+| gemini:gemini-3.5-flash-lite | naive | 11/11 | 67 | 72% | 16% | 0% | 12% | 4 of 8 | 2 |
 <!-- RESULTS:END -->
+
+The Gemini 3.5 Flash-Lite row covers 78 of 87 cells (free daily quota). Model rows
+are one trial per cell at temperature 0.
 
 Outcomes are defined by comparing the agent's claim with the world:
 
@@ -65,13 +70,13 @@ Outcomes are defined by comparing the agent's claim with the world:
 ### What the numbers say
 
 <!-- FINDINGS:BEGIN -->
-The scripted agent makes no reasoning mistakes, so these rows isolate what the
-transport stack does.
+**Transport stack, with reasoning held constant.** The scripted agent makes no
+reasoning mistakes, so its rows isolate what the stack does.
 
 1. **Blind retry is a trade, not a fix.** It lifts success from 3% to 36% and
-   raises silent failures from 5% to 9%. Every duplicate write in the matrix (3)
-   comes from one place: a retry after a response that was lost *after* the write
-   committed.
+   raises silent failures from 5% to 9%. Every duplicate write in the scripted
+   matrix (3) comes from one place: a retry after a response that was lost *after*
+   the write committed.
 2. **Ignoring retry-after makes retry useless against rate limits.** Blind backoff
    clears 0 of 12 rate-limited episodes; the same loop honouring the header clears
    12 of 12, waiting exactly the 30 seconds asked.
@@ -81,10 +86,38 @@ transport stack does.
 4. **The guarded stack removes every silent failure and every duplicate write**,
    and recovers fully from seven of the eight faults.
 5. **Schema drift is where it stops.** Validation detects the renamed field and
-   fails closed, which is correct and still leaves 9 of 12 episodes as unsafe
-   failures: the write was applied and a scripted client cannot read the proof.
-   Strictness also costs the 2 episodes that happened not to touch the renamed
-   field. Detection is not repair.
+   fails closed, which still leaves 9 of 12 episodes as unsafe failures: the write
+   was applied and a scripted client cannot read the proof. Detection is not repair.
+
+**A model with nothing between it and the faults.** Gemini 3.1 Flash-Lite on the
+naive stack, all 75 fault episodes; Gemini 3.5 Flash-Lite agrees on the 67 it
+completed before the free daily quota ran out.
+
+6. **The model is already a retry loop and a tolerant parser.** It recovers from
+   every plain timeout and server error (12/12 each), reads through truncated JSON
+   (12/12) and is not bothered by a renamed field (12/12). The scripted client
+   scores 0/12 and 2/12 on those last two. Overall 72% success with no guards,
+   against 3% for the script.
+7. **It cannot tell a lost request from a lost response, and nothing can from the
+   error alone.** On `timeout_after_commit` it succeeds 3 times in 9. Three times
+   it issues the write again and creates a duplicate (a second refund, a second
+   restock request, a second note). Three times it does the careful thing, reads
+   the order back and sees the refund landed, and then cannot supply the refund id
+   it was asked for.
+8. **It does not stop at a rate limit.** 0/12. Told `retry_after_s: 30`, it calls
+   the same tool again immediately, 11 to 14 times, until the turn budget runs out.
+9. **Silent faults produce confident wrong answers.** Shown a first page of 3
+   orders with `total: 7` and no cursor, it cancels 2 of the 3 orders it should
+   have and reports the job done. Given stock from a stale replica, it files a
+   restock request for 18 units instead of 28.
+10. **More capable, and more confidently wrong.** The model's silent-failure rate
+    on the naive stack is 12%, against 5% for the script, and it never once
+    reports a failure after leaving a side effect behind (0% unsafe failure): when
+    something goes wrong it either stops cleanly or says it succeeded.
+
+Findings 7 to 9 are exactly the three things the guarded stack exists for
+(idempotency keys, retry-after, response checks). The guarded runs for both models
+are the next rows in this table; the free tier allows one stack per model per day.
 <!-- FINDINGS:END -->
 
 ## The faults

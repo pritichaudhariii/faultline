@@ -54,11 +54,12 @@ stack. Full tables: [docs/RESULTS.md](docs/RESULTS.md).
 | scripted | retry | 12/12 | 75 | 36% | 27% | 28% | 9% | 5 of 7 | 3 |
 | scripted | guarded | 12/12 | 75 | 84% | 4% | 12% | 0% | 0 of 0 | 0 |
 | gemini:gemini-3.1-flash-lite | naive | 12/12 | 75 | 72% | 16% | 0% | 12% | 5 of 9 | 3 |
-| gemini:gemini-3.5-flash-lite | naive | 11/11 | 67 | 72% | 16% | 0% | 12% | 4 of 8 | 2 |
+| gemini:gemini-3.1-flash-lite | guarded | 12/12 | 75 | 92% | 3% | 0% | 5% | 0 of 4 | 0 |
+| gemini:gemini-3.5-flash-lite | naive | 12/12 | 75 | 72% | 15% | 1% | 12% | 4 of 9 | 2 |
+| gemini:gemini-3.5-flash-lite | guarded | 12/12 | 75 | 93% | 1% | 0% | 5% | 0 of 4 | 0 |
 <!-- RESULTS:END -->
 
-The Gemini 3.5 Flash-Lite row covers 78 of 87 cells (free daily quota). Model rows
-are one trial per cell at temperature 0.
+Model rows are one trial per cell at temperature 0, run on the free Gemini tier.
 
 Outcomes are defined by comparing the agent's claim with the world:
 
@@ -89,9 +90,9 @@ reasoning mistakes, so its rows isolate what the stack does.
    fails closed, which still leaves 9 of 12 episodes as unsafe failures: the write
    was applied and a scripted client cannot read the proof. Detection is not repair.
 
-**A model with nothing between it and the faults.** Gemini 3.1 Flash-Lite on the
-naive stack, all 75 fault episodes; Gemini 3.5 Flash-Lite agrees on the 67 it
-completed before the free daily quota ran out.
+**A model with nothing between it and the faults.** The numbers below are
+Gemini 3.1 Flash-Lite on the naive stack; Gemini 3.5 Flash-Lite has the same
+success count on every one of the eight faults.
 
 6. **The model is already a retry loop and a tolerant parser.** It recovers from
    every plain timeout and server error (12/12 each), reads through truncated JSON
@@ -111,13 +112,32 @@ completed before the free daily quota ran out.
    have and reports the job done. Given stock from a stale replica, it files a
    restock request for 18 units instead of 28.
 10. **More capable, and more confidently wrong.** The model's silent-failure rate
-    on the naive stack is 12%, against 5% for the script, and it never once
-    reports a failure after leaving a side effect behind (0% unsafe failure): when
-    something goes wrong it either stops cleanly or says it succeeded.
+    on the naive stack is 12%, against 5% for the script, and it almost never
+    reports a failure after leaving a side effect behind (0 and 1 episodes in 75
+    for the two models): when something goes wrong it either stops cleanly or says
+    it succeeded.
 
-Findings 7 to 9 are exactly the three things the guarded stack exists for
-(idempotency keys, retry-after, response checks). The guarded runs for both models
-are the next rows in this table; the free tier allows one stack per model per day.
+**The same models behind the guarded stack.**
+
+11. **The guards fix exactly what the model could not.** Findings 7 to 9 are the
+    three things the guarded stack exists for, and all three go to full marks for
+    both models: `timeout_after_commit` 9/9, `rate_limited` 12/12, `stale_read`
+    4/4, `partial_page` 2/2. Duplicate writes drop to zero and no episode ends
+    with the world in a wrong state. Success rises from 72% to 92% and 93%.
+12. **Strict validation takes away something the model had.** On `schema_drift`
+    the unguarded model scores 12/12, because it reads `id` where it expected
+    `refund_id` and carries on. Behind `ContractValidation` it scores 6/12 and
+    7/12: the guard fails closed and the model never sees the response. In four
+    episodes per model it then reads the order back, confirms the refund landed
+    and reports the task completed without the refund id it was asked for. Those
+    are the only silent failures left (5%), and every one is a wrong answer over a
+    correct world.
+13. **The right guard depends on who is reading.** Failing closed is correct for a
+    scripted client, which cannot interpret a renamed field. For a model it hides
+    a response the model would have handled. Passing the drifted response through
+    with a warning attached is the next thing to measure.
+14. **Model plus guards beats either alone.** 92% and 93% success under faults,
+    against 84% for the guarded script and 72% for the unguarded model.
 <!-- FINDINGS:END -->
 
 ## The faults
